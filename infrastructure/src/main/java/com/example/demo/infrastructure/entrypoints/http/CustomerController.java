@@ -1,4 +1,4 @@
-package com.example.demo.infrastructure;
+package com.example.demo.infrastructure.entrypoints.http;
 
 import com.example.demo.application.CustomerService;
 import com.example.demo.domain.Customer;
@@ -25,13 +25,20 @@ public class CustomerController {
 
     @GetMapping("/{id}")
     public Customer findById(@PathVariable String id) {
+        System.out.println("GET /api/customers/{id} id=" + id);
         return customerService.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    @GetMapping("/{id}/points")
+    public void findPoints(@PathVariable String id) {
+        System.out.println("GET /api/customers/{id}/points id=" + id);
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Customer create(@RequestBody Customer customer) {
+        System.out.println("POST /api/customers body=" + customer);
         return customerService.save(customer);
     }
 }

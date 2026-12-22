@@ -1,4 +1,4 @@
-package com.example.demo.infrastructure;
+package com.example.demo.infrastructure.drivenadapters.repository;
 
 import com.example.demo.application.CustomerRepository;
 import com.example.demo.domain.Customer;
