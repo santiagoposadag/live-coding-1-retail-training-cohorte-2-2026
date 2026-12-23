@@ -1,4 +1,4 @@
-package com.example.demo.application;
+package com.example.demo.application.product;
 
 import com.example.demo.domain.Product;
 

@@ -1,6 +1,6 @@
 package com.example.demo.infrastructure.entrypoints.http;
 
-import com.example.demo.application.CustomerService;
+import com.example.demo.application.customer.CustomerService;
 import com.example.demo.domain.Customer;
 import com.example.demo.domain.CustomerLevel;
 import org.springframework.http.HttpStatus;

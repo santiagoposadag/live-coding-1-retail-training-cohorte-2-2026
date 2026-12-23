@@ -1,4 +1,4 @@
-package com.example.demo.application;
+package com.example.demo.application.points;
 
 import com.example.demo.domain.PointsTransaction;
 

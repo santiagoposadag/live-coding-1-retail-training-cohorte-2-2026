@@ -1,6 +1,6 @@
 package com.example.demo.infrastructure.drivenadapters.repository;
 
-import com.example.demo.application.CustomerRepository;
+import com.example.demo.application.customer.CustomerRepository;
 import com.example.demo.domain.Customer;
 import com.example.demo.domain.CustomerLevel;
 import org.springframework.jdbc.core.JdbcTemplate;
