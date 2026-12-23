@@ -1,7 +1,7 @@
 import React from "react";
-import RequestPanel from "../../components/RequestPanel.jsx";
-import { PRODUCT_ID } from "../../sampleData.js";
-import { createProduct, getProducts, updateInventory } from "../../services/api.js";
+import RequestPanel from "../../../components/RequestPanel.jsx";
+import { PRODUCT_ID } from "../../../sampleData.js";
+import { createProduct, getProducts, updateInventory } from "../../../services/api.js";
 
 const requests = [
   { label: "Consultar productos", run: () => getProducts() },

@@ -6,3 +6,12 @@ CREATE TABLE IF NOT EXISTS customer (
 INSERT INTO customer (id, name)
 VALUES ('42', 'Ada Lovelace')
 ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS customer_order (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_id VARCHAR(100) NOT NULL REFERENCES customer (id),
+    channel VARCHAR(20) NOT NULL,
+    status VARCHAR(20) NOT NULL,
+    total NUMERIC NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL
+);

@@ -70,3 +70,20 @@ export function createCustomer(customer) {
 export function getCustomerPoints(customerId) {
   return request("GET", `/api/customers/${encodeURIComponent(customerId)}/points`);
 }
+
+const ERROR_MESSAGES = {
+  INVALID_TRANSITION: "La acción no está permitida en el estado actual del pedido",
+  ORDER_NOT_FOUND: "Pedido no encontrado",
+  CUSTOMER_NOT_FOUND: "Cliente no encontrado",
+  INVALID_INPUT: "Datos inválidos",
+};
+
+// Turns the result of a request into its data, or throws with a message to show.
+export async function readData(pending) {
+  const { status, body } = await pending;
+  const data = body ? JSON.parse(body) : null;
+  if (status >= 400 || !data) {
+    throw new Error(ERROR_MESSAGES[data?.code] ?? `Respuesta inesperada (estado ${status})`);
+  }
+  return data;
+}

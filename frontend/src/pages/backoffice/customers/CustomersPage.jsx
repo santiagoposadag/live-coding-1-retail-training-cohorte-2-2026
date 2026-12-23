@@ -1,7 +1,7 @@
 import React from "react";
-import RequestPanel from "../../components/RequestPanel.jsx";
-import { CUSTOMER_ID } from "../../sampleData.js";
-import { createCustomer, getCustomer, getCustomerPoints } from "../../services/api.js";
+import RequestPanel from "../../../components/RequestPanel.jsx";
+import { CUSTOMER_ID } from "../../../sampleData.js";
+import { createCustomer, getCustomer, getCustomerPoints } from "../../../services/api.js";
 
 const requests = [
   { label: "Consultar cliente", run: () => getCustomer(CUSTOMER_ID) },
