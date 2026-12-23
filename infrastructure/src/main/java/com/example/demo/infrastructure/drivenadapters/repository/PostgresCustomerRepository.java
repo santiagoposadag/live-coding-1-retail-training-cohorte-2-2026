@@ -2,6 +2,7 @@ package com.example.demo.infrastructure.drivenadapters.repository;
 
 import com.example.demo.application.CustomerRepository;
 import com.example.demo.domain.Customer;
+import com.example.demo.domain.CustomerLevel;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -20,7 +21,7 @@ public class PostgresCustomerRepository implements CustomerRepository {
         return jdbcTemplate.query(
                 "SELECT id, name FROM customer WHERE id = ?",
                 (resultSet, rowNumber) ->
-                        new Customer(resultSet.getString("id"), resultSet.getString("name")),
+                        new Customer(resultSet.getString("id"), resultSet.getString("name"), CustomerLevel.BRONZE),
                 id
         ).stream().findFirst();
     }
@@ -35,6 +36,6 @@ public class PostgresCustomerRepository implements CustomerRepository {
                 customer.id(),
                 customer.name()
         );
-        return customer;
+        return new Customer(customer.id(), customer.name(), CustomerLevel.BRONZE);
     }
 }

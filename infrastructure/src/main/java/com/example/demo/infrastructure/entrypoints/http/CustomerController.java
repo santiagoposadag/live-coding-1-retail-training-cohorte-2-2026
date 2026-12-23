@@ -2,6 +2,7 @@ package com.example.demo.infrastructure.entrypoints.http;
 
 import com.example.demo.application.CustomerService;
 import com.example.demo.domain.Customer;
+import com.example.demo.domain.CustomerLevel;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +19,9 @@ import org.springframework.web.server.ResponseStatusException;
 @CrossOrigin(origins = "http://localhost:5173")
 public class CustomerController {
     private final CustomerService customerService;
+
+    record CreateCustomerRequest(String id, String name) {
+    }
 
     public CustomerController(CustomerService customerService) {
         this.customerService = customerService;
@@ -37,8 +41,8 @@ public class CustomerController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Customer create(@RequestBody Customer customer) {
-        System.out.println("POST /api/customers body=" + customer);
-        return customerService.save(customer);
+    public Customer create(@RequestBody CreateCustomerRequest request) {
+        System.out.println("POST /api/customers body=" + request);
+        return customerService.save(new Customer(request.id(), request.name(), CustomerLevel.BRONZE));
     }
 }

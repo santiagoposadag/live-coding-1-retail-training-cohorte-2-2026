@@ -1,5 +1,6 @@
 package com.example.demo.infrastructure.entrypoints.http;
 
+import com.example.demo.domain.Channel;
 import java.util.List;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,10 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/orders")
 @CrossOrigin(origins = "http://localhost:5173")
 public class OrderController {
-    enum Channel {
-        WEB, STORE
-    }
-
     record CreateOrderRequest(String customerId, Channel channel) {
     }
 
