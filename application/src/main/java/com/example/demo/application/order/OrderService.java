@@ -17,10 +17,13 @@ import java.util.List;
 public class OrderService {
     private final OrderRepository orderRepository;
     private final CustomerRepository customerRepository;
+    private final OrderEventPublisher orderEventPublisher;
 
-    public OrderService(OrderRepository orderRepository, CustomerRepository customerRepository) {
+    public OrderService(OrderRepository orderRepository, CustomerRepository customerRepository,
+                        OrderEventPublisher orderEventPublisher) {
         this.orderRepository = orderRepository;
         this.customerRepository = customerRepository;
+        this.orderEventPublisher = orderEventPublisher;
     }
 
     public Order create(String customerId, Channel channel) {
@@ -47,8 +50,10 @@ public class OrderService {
         if (!orderRepository.updateStatus(orderId, order.status(), next)) {
             throw new InvalidTransitionException(orderId, order.status());
         }
-        return new Order(order.id(), order.customerId(), order.channel(), next, order.total(),
+        Order updated = new Order(order.id(), order.customerId(), order.channel(), next, order.total(),
                 order.createdAt(), order.items());
+        orderEventPublisher.statusChanged(updated);
+        return updated;
     }
 
     private void requireCustomer(String customerId) {

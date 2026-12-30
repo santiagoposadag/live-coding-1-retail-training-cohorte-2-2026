@@ -23,7 +23,7 @@ Cada enlace abre el archivo en su línea; F9 pone el breakpoint. Si el código c
 | 1 | [OrderCard.jsx:29](../frontend/src/components/OrderCard.jsx#L29) | `setOrder(await readData(ACTIONS[action]...` | `action = "confirm"`, `order.status = "DRAFT"` |
 | 2 | [api.js:4](../frontend/src/services/api.js#L4) | `const response = await fetch(...` | `method` y `path`: la petición por salir |
 | 3 | [OrderController.java:87](../infrastructure/src/main/java/com/example/demo/infrastructure/entrypoints/http/OrderController.java#L87) | `return OrderResponse.of(orderService.apply(...` | `id` y `action`: ya en Java |
-| 4 | [OrderService.java:46](../application/src/main/java/com/example/demo/application/order/OrderService.java#L46) | `OrderStatus next = action.apply(...` | `order` leído de la base, en `DRAFT` |
+| 4 | [OrderService.java:49](../application/src/main/java/com/example/demo/application/order/OrderService.java#L49) | `OrderStatus next = action.apply(...` | `order` leído de la base, en `DRAFT` |
 | 5 | [DraftState.java:13](../domain/src/main/java/com/example/demo/domain/order/state/DraftState.java#L13) | `return OrderStatus.PENDING_PAYMENT;` | El dominio decide el estado siguiente |
 | 6 | [PostgresOrderRepository.java:71](../infrastructure/src/main/java/com/example/demo/infrastructure/drivenadapters/repository/PostgresOrderRepository.java#L71) | `return jdbcTemplate.update(` | `expected` y `next`, antes del `UPDATE` |
 | 7 | [OrderController.java:55](../infrastructure/src/main/java/com/example/demo/infrastructure/entrypoints/http/OrderController.java#L55) | `return new OrderResponse(...` | `allowedActions`: lo que verá el navegador |

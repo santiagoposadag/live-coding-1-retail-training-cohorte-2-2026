@@ -7,8 +7,10 @@ raiz es el agregador: lista los modulos que pertenecen al proyecto:
 
 - `domain`: modelo y reglas de negocio, independiente de Spring.
 - `application`: casos de uso y puerto `CustomerRepository`; depende de `domain`.
-- `infrastructure`: API Spring Boot y adaptador JDBC/PostgreSQL; depende de
-  `application`.
+- `infrastructure`: API Spring Boot, adaptador JDBC/PostgreSQL y publicacion de
+  mensajes en RabbitMQ; depende de `application`.
+- `consumer`: aplicacion Spring Boot aparte que recibe los mensajes de RabbitMQ y
+  los imprime. No depende de los otros modulos: solo comparte el JSON del mensaje.
 
 El reactor Maven es el mecanismo que construye juntos los modulos listados en el
 POM agregador y determina su orden a partir de sus dependencias. En este proyecto
@@ -43,7 +45,7 @@ Boot, que prepara el classpath con `BOOT-INF/classes` y `BOOT-INF/lib`. PostgreS
 y React no forman parte de ese JAR: Docker Compose levanta la base y Vite sirve
 el frontend por separado.
 
-Desde la raiz, en tres terminales:
+Desde la raiz, en cuatro terminales:
 
 ```bash
 docker compose -f docker/compose.yaml up -d
@@ -54,6 +56,12 @@ mvn clean verify
 java -jar infrastructure/target/infrastructure-0.0.1-SNAPSHOT.jar
 ```
 
+El consumer crea las colas, asi que debe arrancar antes de publicar mensajes:
+
+```bash
+java -jar consumer/target/consumer-0.0.1-SNAPSHOT.jar
+```
+
 ```bash
 cd frontend
 npm install
@@ -62,6 +70,7 @@ npm run dev
 
 ```bash
 open http://localhost:8081
+open http://localhost:15672   # RabbitMQ: guest / guest
 open http://localhost:5173
 ```
 

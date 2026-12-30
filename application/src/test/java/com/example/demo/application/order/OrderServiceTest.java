@@ -28,7 +28,8 @@ class OrderServiceTest {
     private static final String UNKNOWN = "99";
 
     private final InMemoryOrderRepository orders = new InMemoryOrderRepository();
-    private final OrderService service = new OrderService(orders, new InMemoryCustomerRepository());
+    private final List<Order> published = new ArrayList<>();
+    private final OrderService service = new OrderService(orders, new InMemoryCustomerRepository(), published::add);
 
     @ParameterizedTest
     @EnumSource(Channel.class)
@@ -84,6 +85,7 @@ class OrderServiceTest {
 
         assertEquals(OrderStatus.PENDING_PAYMENT, confirmed.status());
         assertEquals(confirmed, service.findById(order.id()));
+        assertEquals(List.of(confirmed), published);
     }
 
     @Test
@@ -93,6 +95,7 @@ class OrderServiceTest {
         assertThrows(InvalidTransitionException.class, () -> service.apply(order.id(), OrderAction.PAY));
 
         assertEquals(OrderStatus.DRAFT, service.findById(order.id()).status());
+        assertTrue(published.isEmpty());
     }
 
     @Test
@@ -103,6 +106,7 @@ class OrderServiceTest {
         assertThrows(InvalidTransitionException.class, () -> service.apply(order.id(), OrderAction.CONFIRM));
 
         assertEquals(OrderStatus.CANCELLED, service.findById(order.id()).status());
+        assertTrue(published.isEmpty());
     }
 
     @Test
