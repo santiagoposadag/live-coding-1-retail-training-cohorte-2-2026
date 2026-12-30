@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contrato de datos: pedidos y puntos</title>
+<meta name="claude:search" content="Contrato de datos para una aplicación demo de pedidos con clientes, productos, inventario y puntos de fidelidad. Incluye diagrama entidad relación, máquina de estados del pedido, patrones State y Strategy, API REST y alcance. Es un documento de revisión con diagramas.">
+<style>
+:root{--bg:#fbfbfa;--fg:#1c1e21;--mute:#5f666d;--line:#d9dcdf;--card:#fff;--accent:#0b6e75;--warn:#9a5b00}
+@media (prefers-color-scheme:dark){:root{--bg:#131517;--fg:#e7e9ea;--mute:#9aa1a8;--line:#30353a;--card:#1a1d20;--accent:#5cc8cf;--warn:#e0a64a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 20px 80px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:19px;margin:44px 0 12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+h3{font-size:15px;margin:22px 0 8px}
+p.sub{color:var(--mute);margin:0}
+code,pre{font:13px/1.5 ui-monospace,Menlo,monospace}
+pre{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;overflow-x:auto}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600}
+figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;overflow-x:auto}
+figure svg{display:block;width:100%;min-width:720px;height:auto;color:var(--fg)}
+figcaption{color:var(--mute);font-size:13px;margin-top:8px}
+svg text{fill:currentColor;font:12px ui-monospace,Menlo,monospace}
+svg .h{font-weight:700;fill:var(--accent)}
+svg .m{fill:var(--mute);font-size:11px}
+svg rect{fill:none;stroke:currentColor;stroke-width:1.2}
+svg .l{fill:none;stroke:currentColor;stroke-width:1.2}
+svg .d{stroke-dasharray:5 4}
+.decide{border-left:3px solid var(--warn);padding:2px 0 2px 14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Contrato de datos: pedidos, inventario y puntos</h1>
+<p class="sub">Propuesta para revisión. Nada de esto está implementado todavía; hoy solo existe <code>customer(id, name)</code>.</p>
+
+<h2>1. Decisiones por confirmar</h2>
+<div class="decide">
+<p>Son supuestos propuestos, no requisitos que se hayan pedido. Cambiar cualquiera ajusta el contrato.</p>
+<ol>
+<li><strong>Niveles:</strong> <code>BRONZE</code> (0–499 puntos acumulados), <code>SILVER</code> (500–1999), <code>GOLD</code> (2000 o más).</li>
+<li><strong>Puntos:</strong> 1 punto por cada 1.000 del total, multiplicado por 1 / 1,5 / 2 según nivel, redondeando hacia abajo.</li>
+<li><strong>Momento de asignación:</strong> al pasar a <code>PAID</code>, con el nivel que el cliente tenía antes de esa compra. Después se recalcula el nivel.</li>
+<li><strong>Cancelación:</strong> se agrega el estado <code>CANCELLED</code>, permitido solo antes del pago. Así no hay reembolsos ni reversión de puntos.</li>
+<li><strong>Inventario:</strong> un único stock compartido entre web y tienda física.</li>
+</ol>
+</div>
+
+<h2>2. Modelo entidad relación</h2>
+<figure>
+<svg viewBox="0 0 900 450" role="img" aria-label="Un cliente tiene muchos pedidos y movimientos de puntos; un pedido tiene ítems que referencian productos; cada producto tiene un registro de inventario.">
+<rect x="20" y="30" width="220" height="100" rx="5"/><text class="h" x="32" y="52">customer</text><path class="l" d="M20 62H240"/><text x="32" y="82">id        varchar PK</text><text x="32" y="100">name      varchar</text><text x="32" y="118">level     varchar</text>
+<rect x="340" y="30" width="230" height="155" rx="5"/><text class="h" x="352" y="52">customer_order</text><path class="l" d="M340 62H570"/><text x="352" y="82">id          bigint PK</text><text x="352" y="100">customer_id FK</text><text x="352" y="118">channel     WEB|STORE</text><text x="352" y="136">status      varchar</text><text x="352" y="154">total       numeric</text><text x="352" y="172">created_at  timestamp</text>
+<rect x="20" y="270" width="220" height="140" rx="5"/><text class="h" x="32" y="292">points_transaction</text><path class="l" d="M20 302H240"/><text x="32" y="322">id          bigint PK</text><text x="32" y="340">customer_id FK</text><text x="32" y="358">order_id    FK unique</text><text x="32" y="376">points      int</text><text x="32" y="394">created_at  timestamp</text>
+<rect x="340" y="270" width="230" height="122" rx="5"/><text class="h" x="352" y="292">order_item</text><path class="l" d="M340 302H570"/><text x="352" y="322">order_id    PK, FK</text><text x="352" y="340">product_id  PK, FK</text><text x="352" y="358">quantity    int &gt; 0</text><text x="352" y="376">unit_price  numeric</text>
+<rect x="660" y="270" width="220" height="104" rx="5"/><text class="h" x="672" y="292">product</text><path class="l" d="M660 302H880"/><text x="672" y="322">id     bigint PK</text><text x="672" y="340">name   varchar</text><text x="672" y="358">price  numeric</text>
+<rect x="660" y="30" width="220" height="104" rx="5"/><text class="h" x="672" y="52">inventory</text><path class="l" d="M660 62H880"/><text x="672" y="82">product_id PK, FK</text><text x="672" y="100">on_hand    int &gt;= 0</text><text x="672" y="118">reserved   int &gt;= 0</text>
+<path class="l" d="M240 80H340"/><text x="248" y="73">1</text><text x="322" y="73">N</text>
+<path class="l" d="M130 130V270"/><text x="138" y="146">1</text><text x="138" y="262">N</text>
+<path class="l" d="M455 185V270"/><text x="463" y="201">1</text><text x="463" y="262">N</text>
+<path class="l" d="M340 160H290V330H240"/><text x="296" y="178">1</text><text x="248" y="323">0..1</text>
+<path class="l" d="M570 330H660"/><text x="578" y="323">N</text><text x="646" y="323">1</text>
+<path class="l" d="M770 134V270"/><text x="778" y="150">1</text><text x="778" y="262">1</text>
+</svg>
+<figcaption>Seis tablas. El saldo de puntos es la suma de <code>points_transaction</code>; el disponible de un producto es <code>on_hand - reserved</code>.</figcaption>
+</figure>
+<p><code>order_item.unit_price</code> congela el precio de la compra: si el producto cambia de precio, el pedido histórico no cambia. <code>order_id</code> único en los puntos impide premiar dos veces el mismo pedido.</p>
+
+<h2>3. Estados del pedido (patrón State)</h2>
+<figure>
+<svg viewBox="0 0 900 240" role="img" aria-label="El pedido avanza de DRAFT a PENDING_PAYMENT, PAID, DISPATCHED y DELIVERED; solo DRAFT y PENDING_PAYMENT pueden cancelarse. En canal STORE, PAID puede pasar directamente a DELIVERED.">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="10" y="40" width="100" height="44" rx="6"/><text x="60" y="67" text-anchor="middle">DRAFT</text>
+<rect x="190" y="40" width="150" height="44" rx="6"/><text x="265" y="67" text-anchor="middle">PENDING_PAYMENT</text>
+<rect x="420" y="40" width="90" height="44" rx="6"/><text x="465" y="67" text-anchor="middle">PAID</text>
+<rect x="600" y="40" width="110" height="44" rx="6"/><text x="655" y="67" text-anchor="middle">DISPATCHED</text>
+<rect x="790" y="40" width="100" height="44" rx="6"/><text x="840" y="67" text-anchor="middle">DELIVERED</text>
+<rect x="115" y="170" width="120" height="44" rx="6"/><text x="175" y="197" text-anchor="middle">CANCELLED</text>
+<path class="l" d="M110 62H190" marker-end="url(#a)"/><text x="150" y="54" text-anchor="middle">confirm</text>
+<path class="l" d="M340 62H420" marker-end="url(#a)"/><text x="380" y="54" text-anchor="middle">pay</text>
+<path class="l" d="M510 62H600" marker-end="url(#a)"/><text x="555" y="54" text-anchor="middle">dispatch</text>
+<path class="l" d="M710 62H790" marker-end="url(#a)"/><text x="750" y="54" text-anchor="middle">deliver</text>
+<path class="l d" d="M60 84L150 170" marker-end="url(#a)"/><text x="60" y="135">cancel</text>
+<path class="l d" d="M265 84L200 170" marker-end="url(#a)"/><text x="244" y="135">cancel</text>
+<path class="l" d="M465 84V140H840V84" marker-end="url(#a)"/><text x="652" y="132" text-anchor="middle">deliver (solo STORE)</text><text class="m" x="652" y="157" text-anchor="middle">descuenta stock</text>
+<text class="m" x="150" y="100" text-anchor="middle">reserva stock</text>
+<text class="m" x="380" y="100" text-anchor="middle">suma puntos</text>
+<text class="m" x="555" y="100" text-anchor="middle">descuenta stock</text>
+<text class="m" x="252" y="160">libera reserva</text>
+</svg>
+<figcaption>Cualquier acción fuera de estas flechas se rechaza con HTTP 409.</figcaption>
+</figure>
+<div class="scroll"><table>
+<tr><th>Transición</th><th>Efecto en inventario</th><th>Efecto en puntos</th></tr>
+<tr><td>confirm</td><td><code>reserved += qty</code>; falla si no hay disponible</td><td>—</td></tr>
+<tr><td>pay (simulado)</td><td>—</td><td>Asigna puntos y recalcula nivel</td></tr>
+<tr><td>dispatch</td><td><code>on_hand -= qty</code>, <code>reserved -= qty</code></td><td>—</td></tr>
+<tr><td>cancel desde PENDING_PAYMENT</td><td><code>reserved -= qty</code></td><td>—</td></tr>
+<tr><td>deliver desde PAID (solo <code>STORE</code>)</td><td><code>on_hand -= qty</code>, <code>reserved -= qty</code></td><td>—</td></tr>
+<tr><td>deliver desde DISPATCHED, cancel desde DRAFT</td><td>—</td><td>—</td></tr>
+</table></div>
+<p>Web y tienda usan la misma máquina de estados. La única diferencia: en <code>STORE</code> un pedido pagado puede entregarse sin pasar por <code>DISPATCHED</code>. En <code>WEB</code> esa transición se rechaza.</p>
+
+<h2>4. Dónde vive cada patrón</h2>
+<pre>// domain — no framework dependencies
+enum Channel { WEB, STORE }
+enum OrderStatus { DRAFT, PENDING_PAYMENT, PAID, DISPATCHED, DELIVERED, CANCELLED }
+
+interface OrderState {            // State: one implementation per status
+    default OrderStatus confirm()  { throw new InvalidTransitionException(); }
+    default OrderStatus pay()      { throw new InvalidTransitionException(); }
+    default OrderStatus dispatch() { throw new InvalidTransitionException(); }
+    default OrderStatus deliver(Channel channel) { throw new InvalidTransitionException(); }
+    default OrderStatus cancel()   { throw new InvalidTransitionException(); }
+}
+
+enum CustomerLevel { BRONZE, SILVER, GOLD }
+
+interface PointsStrategy {        // Strategy: one implementation per level
+    int pointsFor(BigDecimal orderTotal);
+}</pre>
+<p>El estado decide <em>si</em> la transición es válida y cuál es el siguiente. El servicio de <code>application</code> ejecuta los efectos (stock, puntos) dentro de una sola transacción, que se implementa en <code>infrastructure</code> para que <code>application</code> siga sin Spring. La reserva se hace con un <code>UPDATE ... WHERE on_hand - reserved &gt;= ?</code>, para que dos canales no vendan la misma unidad.</p>
+
+<h2>5. Contrato REST (frontend ↔ backend)</h2>
+<div class="scroll"><table>
+<tr><th>Método y ruta</th><th>Entrada</th><th>Respuesta</th></tr>
+<tr><td><code>POST /api/customers</code></td><td><code>{id, name}</code></td><td>Customer</td></tr>
+<tr><td><code>GET /api/customers/{id}</code></td><td>—</td><td>Customer</td></tr>
+<tr><td><code>GET /api/customers/{id}/points</code></td><td>—</td><td>PointsTransaction[]</td></tr>
+<tr><td><code>GET /api/products</code></td><td>—</td><td>Product[]</td></tr>
+<tr><td><code>POST /api/products</code></td><td><code>{name, price, onHand}</code></td><td>Product</td></tr>
+<tr><td><code>PUT /api/products/{id}/inventory</code></td><td><code>{onHand}</code> (no menor que lo reservado)</td><td>Product</td></tr>
+<tr><td><code>POST /api/orders</code></td><td><code>{customerId, channel}</code></td><td>Order en DRAFT</td></tr>
+<tr><td><code>PUT /api/orders/{id}/items</code></td><td><code>{items:[{productId, quantity}]}</code> (solo DRAFT)</td><td>Order</td></tr>
+<tr><td><code>POST /api/orders/{id}/{action}</code></td><td>confirm, pay, dispatch, deliver, cancel</td><td>Order</td></tr>
+<tr><td><code>GET /api/orders/{id}</code></td><td>—</td><td>Order</td></tr>
+<tr><td><code>GET /api/orders?customerId=</code></td><td>—</td><td>Order[]</td></tr>
+</table></div>
+<h3>Formas de respuesta</h3>
+<pre>Customer          { "id": "42", "name": "Ada Lovelace", "level": "BRONZE", "points": 0 }
+Product           { "id": 1, "name": "Keyboard", "price": 120000, "onHand": 10, "reserved": 2, "available": 8 }
+Order             { "id": 7, "customerId": "42", "channel": "WEB", "status": "PENDING_PAYMENT",
+                    "total": 240000, "createdAt": "2026-12-22T15:00:00Z",
+                    "items": [ { "productId": 1, "quantity": 2, "unitPrice": 120000 } ] }
+PointsTransaction { "orderId": 7, "points": 240, "createdAt": "2026-12-22T15:05:00Z" }
+Error             { "code": "INSUFFICIENT_STOCK", "message": "..." }</pre>
+<p>Códigos de error: <code>400</code> entrada inválida, <code>404</code> no existe, <code>409</code> transición inválida o stock insuficiente.</p>
+<p><strong>Impacto en lo existente:</strong> <code>level</code> y <code>points</code> nunca se reciben en el <code>POST</code> (hoy es un upsert del record de dominio), así que hacen falta DTOs. Como <code>schema.sql</code> no modifica tablas ya creadas, hay que recrear el volumen con <code>docker compose -f docker/compose.yaml down -v</code>, lo que borra los datos actuales.</p>
+
+<h2>6. Alcance de la sesión</h2>
+<div class="scroll"><table>
+<tr><th>Entrega (de punta a punta)</th><th>Incluye</th></tr>
+<tr><td>1. Productos e inventario</td><td>Tablas, API, lista en el frontend</td></tr>
+<tr><td>2. Pedidos</td><td>Patrón State, reserva de stock, crear y avanzar pedidos desde la interfaz</td></tr>
+<tr><td>3. Puntos y niveles</td><td>Patrón Strategy, historial de puntos, nivel visible en el cliente</td></tr>
+</table></div>
+<p>Cada entrega lleva pruebas del dominio y del servicio; hoy el proyecto no tiene ninguna.</p>
+<h3>Fuera de alcance</h3>
+<p>Autenticación y roles, pasarela de pago real, devoluciones y reembolsos, redención de puntos, expiración de reservas, varias bodegas, direcciones de envío, categorías, paginación e historial de cambios de estado.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Java / Maven build output
+target/
+*.class
+
+# Frontend dependencies and build output
+node_modules/
+dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Operating system and editor files
+.DS_Store
+.idea/
+*.iml
+.vscode/
+
+# Local tooling
+.atl/
+.codegraph/

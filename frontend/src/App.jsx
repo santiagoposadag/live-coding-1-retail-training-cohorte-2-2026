@@ -1,44 +1,37 @@
-import React, { useState } from "react";
+import React from "react";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router";
+import Layout from "./components/Layout.jsx";
+import NotFoundPage from "./pages/NotFoundPage.jsx";
+import CartPage from "./pages/customer/orders/CartPage.jsx";
+import CatalogPage from "./pages/customer/products/CatalogPage.jsx";
+import CheckoutPage from "./pages/customer/orders/CheckoutPage.jsx";
+import OrderDetailPage from "./pages/customer/orders/OrderDetailPage.jsx";
+import OrdersPage from "./pages/customer/orders/OrdersPage.jsx";
+import BackofficeOrderDetailPage from "./pages/backoffice/orders/OrderDetailPage.jsx";
+import BackofficeOrdersPage from "./pages/backoffice/orders/OrdersPage.jsx";
+import CustomersPage from "./pages/backoffice/customers/CustomersPage.jsx";
+import ProductsPage from "./pages/backoffice/products/ProductsPage.jsx";
+import RegisterPage from "./pages/backoffice/orders/RegisterPage.jsx";
 
 export default function App() {
-  const [id, setId] = useState("42");
-  const [customer, setCustomer] = useState(null);
-  const [error, setError] = useState("");
-
-  async function findCustomer(event) {
-    event.preventDefault();
-    setCustomer(null);
-    setError("");
-
-    try {
-      const response = await fetch(
-        `http://localhost:8080/api/customers/${encodeURIComponent(id)}`
-      );
-      if (!response.ok) throw new Error(`Error HTTP ${response.status}`);
-      setCustomer(await response.json());
-    } catch (error) {
-      setError(error.message);
-    }
-  }
-
   return (
-    <main>
-      <h1>Consultar cliente</h1>
-      <form onSubmit={findCustomer}>
-        <label htmlFor="customer-id">ID del cliente</label>
-        <input
-          id="customer-id"
-          value={id}
-          onChange={(event) => setId(event.target.value)}
-        />
-        <button type="submit">Buscar</button>
-      </form>
-      {error && <p role="alert">{error}</p>}
-      {customer && (
-        <p>
-          {customer.id}: {customer.name}
-        </p>
-      )}
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Navigate to="/customer/catalog" replace />} />
+          <Route path="customer/catalog" element={<CatalogPage />} />
+          <Route path="customer/cart" element={<CartPage />} />
+          <Route path="customer/checkout" element={<CheckoutPage />} />
+          <Route path="customer/orders" element={<OrdersPage />} />
+          <Route path="customer/orders/:orderId" element={<OrderDetailPage />} />
+          <Route path="backoffice/register" element={<RegisterPage />} />
+          <Route path="backoffice/orders" element={<BackofficeOrdersPage />} />
+          <Route path="backoffice/orders/:orderId" element={<BackofficeOrderDetailPage />} />
+          <Route path="backoffice/customers" element={<CustomersPage />} />
+          <Route path="backoffice/products" element={<ProductsPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </BrowserRouter>
   );
 }
